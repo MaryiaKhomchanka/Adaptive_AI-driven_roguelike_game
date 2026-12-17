@@ -5,6 +5,7 @@ public class EnemyHealth : MonoBehaviour, IDamageable
 {
     [SerializeField] private int maxHealth = 3;
     [SerializeField] private float deathDuration = 0.8f;
+    private EnemyAttack attack;
     private int currentHealth;
     private bool dead = false;
 
@@ -13,6 +14,7 @@ public class EnemyHealth : MonoBehaviour, IDamageable
 
     private void Awake()
     {
+        attack = GetComponent<EnemyAttack>();
         currentHealth = maxHealth;
         animator = GetComponent<Animator>();
         movement = GetComponent<EnemyMovement>();
@@ -20,6 +22,10 @@ public class EnemyHealth : MonoBehaviour, IDamageable
 
     public void TakeDamage(int damage)
     {
+        if (attack != null) 
+        {
+            attack.CancelAttack();
+        }
         if (dead || damage <= 0)
         {
             return;
@@ -41,6 +47,10 @@ public class EnemyHealth : MonoBehaviour, IDamageable
     private void Die()
     {
         dead = true;
+        if (attack != null) 
+        {
+            attack.enabled = false;
+        }
         if (movement != null)
         {
             movement.Stop();

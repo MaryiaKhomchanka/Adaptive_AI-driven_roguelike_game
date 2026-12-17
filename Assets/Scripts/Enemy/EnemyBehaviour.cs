@@ -16,6 +16,10 @@ public class EnemyBehaviour : MonoBehaviour
     [SerializeField] private float minIdle = 6f;
     [SerializeField] private float maxIdle = 8f;
     [SerializeField] private float noticeDuration = 1f;
+
+   
+    [SerializeField] private float maxAttackDistance = 3f;
+    private EnemyAttack attack;
     private EnemyState state = EnemyState.Wander;
 
     private EnemyMovement movement;
@@ -27,6 +31,7 @@ public class EnemyBehaviour : MonoBehaviour
 
     private void Awake()
     {
+        attack = GetComponent<EnemyAttack>();
         movement = GetComponent<EnemyMovement>();
         animator = GetComponent<Animator>();
     }
@@ -41,7 +46,7 @@ public class EnemyBehaviour : MonoBehaviour
         }
 
         movement.LookDirection(Vector2.down);
-        Walk();
+        Idle();
     }
 
     private bool PlayerInRange()
@@ -113,18 +118,46 @@ public class EnemyBehaviour : MonoBehaviour
         movement.LookDirection(lookDirection);
         animator.SetTrigger("Notice");
         yield return new WaitForSeconds(noticeDuration);
+        animator.SetBool("isChasing", true);
         state = EnemyState.Chase;
     }
 
-    private void ChasePlayer() 
+    private void ChasePlayer()
     {
-        if (player == null) 
+        if (player == null)
+        {
+            movement.Stop();
+            if (attack != null)
+            {
+                attack.CancelAttack();
+            }
+            return;
+        }
+        if (attack == null)
+        {
+            movement.MoveTo(player.position);
+            return;
+        }
+        if (attack.isAttacking) 
         {
             movement.Stop();
             return;
         }
-
-        movement.MoveTo(player.position);
+        Vector2 toPlayer = player.position - transform.position;
+        float distance = toPlayer.magnitude;
+        if (distance > maxAttackDistance)
+        {
+   
+            movement.MoveTo(player.position);
+        }
+      
+        else 
+        {
+        
+            movement.Stop();
+            movement.LookDirection(toPlayer);
+            attack.TryAttack(toPlayer);
+        }
     }
 
 
@@ -143,7 +176,14 @@ public class EnemyBehaviour : MonoBehaviour
         {
             if (!PlayerInRange()) 
             {
-                state = EnemyState.Wander; 
+                if (attack != null) 
+                {
+                    attack.CancelAttack();
+                }
+                state = EnemyState.Wander;
+                animator.SetBool("isChasing", false);
+                animator.ResetTrigger("Notice");
+                Idle();
             }
             else 
             {
