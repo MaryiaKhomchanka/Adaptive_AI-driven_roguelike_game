@@ -13,6 +13,8 @@ using UnityEngine.UI;
 /// Creates itself in every scene (including when a scene is played straight from the editor) and builds its UI in code.
 /// Death and victory both end in the hub, which is where the player respawns.
 /// </summary>
+
+[DefaultExecutionOrder(-100)]
 public sealed class GameFlow : MonoBehaviour
 {
     public static GameFlow Instance { get; private set; }

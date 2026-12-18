@@ -67,6 +67,10 @@ public class Projectile : MonoBehaviour
 
     private void Update()
     {
+        if (Time.timeScale <= 0f)
+        {
+            return;
+        }
         transform.Rotate(0f, 0f, rotation * Time.deltaTime);
 
         if (Time.time >= nextTrail)

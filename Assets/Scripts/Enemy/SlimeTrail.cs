@@ -20,6 +20,10 @@ public class SlimeTrail : MonoBehaviour
 
     private void Update()
     {
+        if (Time.timeScale <= 0f)
+        {
+            return;
+        }
         if (Time.time < next || body.linearVelocity.sqrMagnitude < minSpeed * minSpeed) return;
         next = Time.time + interval;
 

@@ -30,6 +30,10 @@ public class PlayerAttack : MonoBehaviour
 
     private void Update()
     {
+        if (Time.timeScale <= 0f)
+        {
+            return;
+        }
         if (attackAction.IsPressed() && Time.time >= nextFire)
         {
             Shoot();

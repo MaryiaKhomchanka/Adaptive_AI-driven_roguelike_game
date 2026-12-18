@@ -24,6 +24,10 @@ public sealed class HubStation : MonoBehaviour
 
     void Update()
     {
+        if (Time.timeScale <= 0f)
+        {
+            return;
+        }
         if (player == null || interact == null) return;
 
         var near = Vector2.Distance(player.position, transform.position) <= reach;

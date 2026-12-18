@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+[DefaultExecutionOrder(-50)]
 public class PlayerMovements : MonoBehaviour
 {
     [SerializeField] private float moveSpeed = 5f;
@@ -20,30 +21,32 @@ public class PlayerMovements : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        if (canMove)
+        if (Time.timeScale <= 0f || !canMove)
         {
-            rigidBody.linearVelocity = moveInput * moveSpeed;
+            return;
         }
-    }
-
-    public void Move(InputAction.CallbackContext context)
-    {
-        if (!canMove)
-        {
-            return; 
-        }
-        moveInput = context.ReadValue<Vector2>();
-
+        rigidBody.linearVelocity = moveInput * moveSpeed;
         animator.SetBool("isMoving", moveInput != Vector2.zero);
         animator.SetFloat("X", moveInput.x);
         animator.SetFloat("Y", moveInput.y);
-
         if (moveInput != Vector2.zero)
         {
             FaceDirection = moveInput.normalized;
 
             animator.SetFloat("LastX", moveInput.x);
             animator.SetFloat("LastY", moveInput.y);
+        }
+    }
+
+    public void Move(InputAction.CallbackContext context)
+    {
+        if (canMove)
+        {
+            moveInput = context.ReadValue<Vector2>();
+        }
+        else
+        {
+            moveInput = Vector2.zero;
         }
     }
 

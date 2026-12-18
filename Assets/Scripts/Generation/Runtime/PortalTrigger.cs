@@ -14,6 +14,10 @@ namespace Generation.Runtime
         // so a trigger on the portal's (Default) layer never fires.
         void Update()
         {
+            if (Time.timeScale <= 0f)
+            {
+                return;
+            }
             if (completed || Physics2D.OverlapCircle(transform.position, radius, LayerMask.GetMask("Player")) == null) return;
             var layout = builder != null ? builder.CurrentLayout : null;
             if (layout == null) return;

@@ -31,6 +31,10 @@ namespace Generation.Runtime
 
         void Update()
         {
+            if (Time.timeScale <= 0f)
+            {
+                return;
+            }
             if (interact == null) return;
 
             if (pendingBossDoor != null)
