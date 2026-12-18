@@ -37,13 +37,14 @@ namespace Generation.Runtime
 
             room.Activate();
 
-            if (roomCamera == null) return;
+            if (roomCamera == null)
+            {
+                return;
+            } 
             roomCamera.RoomBounds = room.TileBounds;
             if (snapCamera && player != null)
             {
-                var pos = player.position;
-                var camPos = roomCamera.transform.position;
-                roomCamera.transform.position = new Vector3(pos.x, pos.y, camPos.z);
+                roomCamera.SnapTo(player.position);
             }
         }
     }

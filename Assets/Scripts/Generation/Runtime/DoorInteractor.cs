@@ -79,8 +79,10 @@ namespace Generation.Runtime
             bossPrompt?.Hide();
 
             UseDoor(door);
-            DoorLockRegistry.Lock(door.OtherRoomId); // OtherRoomId is the boss room we just stepped into
-            Debug.Log("[Door] boss room door locked behind you");
+            if (RoomActivity.GetCount(door.OtherRoomId, RoomMemberKind.Boss) > 0 )
+            {
+                DoorLockRegistry.Lock(door.OtherRoomId);
+            }
         }
 
         void CancelBossDoor()

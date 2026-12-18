@@ -26,8 +26,7 @@ public sealed class HubBuilder : MonoBehaviour
         if (roomCamera == null || player == null) return;
         roomCamera.target = player;
         roomCamera.RoomBounds = new RectInt(0, 0, size.x, size.y);
-        var cameraPosition = roomCamera.transform.position;
-        roomCamera.transform.position = new Vector3(player.position.x, player.position.y, cameraPosition.z);
+        roomCamera.SnapTo(player.position);
     }
 
     void BuildTiles()
