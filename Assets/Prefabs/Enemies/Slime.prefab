@@ -12,7 +12,6 @@ GameObject:
   - component: {fileID: 4646548340078071058}
   - component: {fileID: 6184281888940552080}
   - component: {fileID: 2527434419510147355}
-  - component: {fileID: 7868766442868132154}
   - component: {fileID: 2161937867761461875}
   - component: {fileID: 4354341186990954003}
   - component: {fileID: 6526227970652264528}
@@ -174,18 +173,6 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 0.9145827, y: 0.5768875}
   m_EdgeRadius: 0
---- !u!114 &7868766442868132154
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8438145898269571042}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 151dc8483185e41a0a31ff336a375710, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: '::'
 --- !u!114 &2161937867761461875
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -217,6 +204,7 @@ MonoBehaviour:
   minIdle: 6
   maxIdle: 8
   noticeDuration: 1
+  maxAttackDistance: 3
 --- !u!114 &6526227970652264528
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -267,6 +255,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
   maxHealth: 3
   deathDuration: 0.8
+  fxColor: {r: 0.4, g: 0.65, b: 1, a: 1}
 --- !u!114 &801183056369022111
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -279,3 +268,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8d051d7408084f7cb3a7798ccc4e2cad, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SlimeTrail
+  color: {r: 0.35, g: 0.6, b: 1, a: 1}
+  interval: 0.18
+  minSpeed: 0.3
+  lifetime: 3
+  size: 3

@@ -1,5 +1,4 @@
 using UnityEngine;
-using System.Collections;
 using Generation.Runtime;
 
 public class EnemyHealth : MonoBehaviour, IDamageable
@@ -9,6 +8,7 @@ public class EnemyHealth : MonoBehaviour, IDamageable
     [SerializeField] private Color fxColor = new Color(0.4f, 0.65f, 1f); // hit/death bits; matches the blue slime
     private int currentHealth;
     private bool dead = false;
+    private EnemyAttack attack;
 
     private Animator animator;
     private EnemyMovement movement;
@@ -21,6 +21,7 @@ public class EnemyHealth : MonoBehaviour, IDamageable
         currentHealth = maxHealth;
         animator = GetComponent<Animator>();
         movement = GetComponent<EnemyMovement>();
+        attack = GetComponent<EnemyAttack>();
     }
 
     public void TakeDamage(int damage)
@@ -28,6 +29,10 @@ public class EnemyHealth : MonoBehaviour, IDamageable
         if (dead || damage <= 0)
         {
             return;
+        }
+        if (attack != null)
+        {
+            attack.CancelAttack();
         }
 
         currentHealth -= damage;
@@ -49,6 +54,10 @@ public class EnemyHealth : MonoBehaviour, IDamageable
     private void Die()
     {
         dead = true;
+        if (attack != null)
+        {
+            attack.enabled = false;
+        }
         Fx.Burst(transform.position, fxColor, 16, 4.5f, 0.6f);
         if (movement != null)
         {
@@ -64,12 +73,6 @@ public class EnemyHealth : MonoBehaviour, IDamageable
 
         animator.ResetTrigger("Hurt");
         animator.SetTrigger("Dead");
-        StartCoroutine(Death());
-    }
-
-    private IEnumerator Death()
-    {
-        yield return new WaitForSeconds(deathDuration);
-        Destroy(gameObject);
+        Destroy(gameObject, deathDuration);
     }
 }
