@@ -18,3 +18,8 @@ MonoBehaviour:
     cost: 1
     weight: 1
     minDungeonIndex: 1
+  - id: magician
+    prefab: {fileID: 6350244520347977775, guid: 5af55d2c1d1d3bd46abc327b0d27fd29, type: 3}
+    cost: 2
+    weight: 1
+    minDungeonIndex: 1

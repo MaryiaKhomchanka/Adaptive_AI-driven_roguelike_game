@@ -243,6 +243,7 @@ MonoBehaviour:
   player: {fileID: 815248787}
   roomCamera: {fileID: 506846877}
   transitionController: {fileID: 2020174762}
+  advanceOnCompletion: 1
   dungeonIndex: 1
   seed: 0
 --- !u!4 &349112336
@@ -338,7 +339,7 @@ Canvas:
   m_SortingBucketNormalizedSize: 0
   m_VertexColorAlwaysGammaSpace: 0
   m_UseReflectionProbes: 0
-  m_AdditionalShaderChannelsFlag: 0
+  m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
   m_SortingOrder: 0
@@ -357,6 +358,7 @@ RectTransform:
   m_Children:
   - {fileID: 1778669128}
   - {fileID: 90515383}
+  - {fileID: 1395974008}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -375,6 +377,7 @@ GameObject:
   - component: {fileID: 506846879}
   - component: {fileID: 506846878}
   - component: {fileID: 506846877}
+  - component: {fileID: 506846880}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -464,6 +467,50 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &506846880
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 506846876}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
+  m_RenderShadows: 1
+  m_RequiresDepthTextureOption: 2
+  m_RequiresOpaqueTextureOption: 2
+  m_CameraType: 0
+  m_Cameras: []
+  m_RendererIndex: -1
+  m_VolumeLayerMask:
+    serializedVersion: 2
+    m_Bits: 1
+  m_VolumeTrigger: {fileID: 0}
+  m_VolumeFrameworkUpdateModeOption: 2
+  m_RenderPostProcessing: 0
+  m_Antialiasing: 0
+  m_AntialiasingQuality: 2
+  m_StopNaN: 0
+  m_Dithering: 0
+  m_ClearDepth: 1
+  m_AllowXRRendering: 1
+  m_AllowHDROutput: 1
+  m_UseScreenCoordOverride: 0
+  m_ScreenSizeOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_ScreenCoordScaleBias: {x: 0, y: 0, z: 0, w: 0}
+  m_RequiresDepthTexture: 0
+  m_RequiresColorTexture: 0
+  m_TaaSettings:
+    m_Quality: 3
+    m_FrameInfluence: 0.1
+    m_JitterScale: 1
+    m_MipBias: 0
+    m_VarianceClampScale: 0.9
+    m_ContrastAdaptiveSharpening: 0
+  m_Version: 2
 --- !u!1 &723467849
 GameObject:
   m_ObjectHideFlags: 0
@@ -521,7 +568,9 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Boss room ahead. Enter?\nE - yes, Q/Esc - no"
+  m_text: 'Boss room ahead. Enter?
+
+    E - yes, Q/Esc - no'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -543,7 +592,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -674,7 +723,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
   maxHealth: 10
-  heartUI: {fileID: 0}
+  heartUI: {fileID: 1395974009}
 --- !u!70 &815248790
 CapsuleCollider2D:
   m_ObjectHideFlags: 0
@@ -788,6 +837,22 @@ MonoBehaviour:
         m_CallState: 2
     m_ActionId: e3eff0e4-f1c6-48da-bec9-3d43cf5db944
     m_ActionName: 'Player/Move[/Keyboard/w,/Keyboard/s,/Keyboard/a,/Keyboard/d]'
+  - m_PersistentCalls:
+      m_Calls: []
+    m_ActionId: 2a65e017-29e9-43d5-8a0a-aeeb32097cad
+    m_ActionName: 'Player/Attack[/Keyboard/f,/Mouse/leftButton]'
+  - m_PersistentCalls:
+      m_Calls: []
+    m_ActionId: 4e6ffe8e-f67e-487a-bca0-ecb8a5230e43
+    m_ActionName: 'Player/Interact[/Keyboard/e]'
+  - m_PersistentCalls:
+      m_Calls: []
+    m_ActionId: 41bc277c-4fd4-4138-86cc-0cfad3283bb2
+    m_ActionName: 'Player/Cancel[/Keyboard/escape,/Keyboard/q]'
+  - m_PersistentCalls:
+      m_Calls: []
+    m_ActionId: 0137dd7c-eb8b-46db-8224-b094cb3c213a
+    m_ActionName: 'Player/Pause[/Keyboard/escape]'
   m_NeverAutoSwitchControlSchemes: 0
   m_DefaultControlScheme: 
   m_DefaultActionMap: Player
@@ -995,6 +1060,119 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1395974007
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 421008613}
+    m_Modifications:
+    - target: {fileID: 1066248068291526488, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+      propertyPath: m_Name
+      value: HeartsContainer
+      objectReference: {fileID: 0}
+    - target: {fileID: 1595287150135190831, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+      propertyPath: m_Pivot.x
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 1595287150135190831, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+      propertyPath: m_Pivot.y
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 1595287150135190831, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1595287150135190831, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1595287150135190831, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1595287150135190831, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1595287150135190831, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 100
+      objectReference: {fileID: 0}
+    - target: {fileID: 1595287150135190831, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 100
+      objectReference: {fileID: 0}
+    - target: {fileID: 1595287150135190831, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1595287150135190831, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1595287150135190831, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1595287150135190831, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1595287150135190831, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1595287150135190831, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1595287150135190831, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1595287150135190831, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 60
+      objectReference: {fileID: 0}
+    - target: {fileID: 1595287150135190831, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -60
+      objectReference: {fileID: 0}
+    - target: {fileID: 1595287150135190831, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1595287150135190831, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1595287150135190831, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+--- !u!224 &1395974008 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 1595287150135190831, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+  m_PrefabInstance: {fileID: 1395974007}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1395974009 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2733487893650354574, guid: 47e760dfb2a82fb45a507f092a03bd83, type: 3}
+  m_PrefabInstance: {fileID: 1395974007}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1a53265aae5547bfb4e6c1cee656187, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HeartUI
 --- !u!1 &1406971321
 GameObject:
   m_ObjectHideFlags: 0
@@ -1255,6 +1433,7 @@ MonoBehaviour:
   floorDecorTile: {fileID: 11400000, guid: 11a4fc418980444f7a3ae2c660898c6b, type: 2}
   wallTile: {fileID: 11400000, guid: 47e614997a35b4bb69a6a22aa67ef34b, type: 2}
   doorFrameSprite: {fileID: 21300000, guid: 72705809006d748d99ddbc4508ba633c, type: 3}
+  wallShadows: 1
 --- !u!114 &2020174764
 MonoBehaviour:
   m_ObjectHideFlags: 0
