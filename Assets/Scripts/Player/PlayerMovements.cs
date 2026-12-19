@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 [DefaultExecutionOrder(-50)]
 public class PlayerMovements : MonoBehaviour
 {
-    [SerializeField] private float moveSpeed = 5f;
+    [SerializeField] private float moveSpeed = 6f;
     private Rigidbody2D rigidBody; 
     private Vector2 moveInput;
     public Vector2 FaceDirection { get; private set; } = Vector2.down;
@@ -18,14 +18,20 @@ public class PlayerMovements : MonoBehaviour
         animator = GetComponent<Animator>();
     }
 
-    // Update is called once per frame
+    void FixedUpdate()
+    {
+        if (!canMove || Time.timeScale <= 0f)
+        {
+            return;
+        }
+        rigidBody.linearVelocity = moveInput * moveSpeed;
+    }
     void Update()
     {
         if (Time.timeScale <= 0f || !canMove)
         {
             return;
         }
-        rigidBody.linearVelocity = moveInput * moveSpeed;
         animator.SetBool("isMoving", moveInput != Vector2.zero);
         animator.SetFloat("X", moveInput.x);
         animator.SetFloat("Y", moveInput.y);
