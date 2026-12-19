@@ -34,6 +34,12 @@ namespace Generation.Runtime
             if (advanceOnCompletion) StartCoroutine(Advance());
         }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSessionState()
+        {
+            StartDungeonIndex = 0;
+        }
+
         IEnumerator Advance()
         {
             yield return null;

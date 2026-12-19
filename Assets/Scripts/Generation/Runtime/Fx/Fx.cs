@@ -55,41 +55,51 @@ namespace Generation.Runtime
             }
         }
 
-        /// <summary>A single bit/puddle: moves with velocity, fades out and shrinks over its life, then destroys itself.</summary>
-        public static FxParticle Spawn(Vector3 position, Vector2 velocity, Color color, float life, float scale, int sortingOrder,
-            float drag = 0f, float startAlpha = 1f, Transform parent = null)
+        static readonly ScenePool<FxParticle> particles = new ScenePool<FxParticle>(CreateParticle, 256);
+        static readonly ScenePool<FxFloatingText> numbers = new ScenePool<FxFloatingText>(CreateNumber, 32);
+
+        static FxParticle CreateParticle()
         {
             var go = new GameObject("Fx");
-            go.transform.SetParent(parent, false);
-            go.transform.position = position;
-
             var renderer = go.AddComponent<SpriteRenderer>();
             renderer.sprite = Pixel;
-            renderer.sortingOrder = sortingOrder;
             PixelLit.World(renderer);
+            return go.AddComponent<FxParticle>();
+        }
 
-            var particle = go.AddComponent<FxParticle>();
-            particle.Init(velocity, color, life, scale, drag, startAlpha);
+        public static FxParticle Spawn(Vector3 position, Vector2 velocity, Color color,
+            float life, float scale, int sortingOrder, float drag = 0f,
+            float startAlpha = 1f, Transform parent = null)
+        {
+            var particle = particles.Rent(parent, position);
+            particle.Init(velocity, color, life, scale, drag, startAlpha, sortingOrder);
+            particle.gameObject.SetActive(true);
             return particle;
         }
 
-        /// <summary>Rising, fading world-space text (damage numbers).</summary>
-        public static void Float(Vector3 position, string text, Color color)
+        static FxFloatingText CreateNumber()
         {
             var go = new GameObject("FloatingText");
-            go.transform.position = position;
-
             var label = go.AddComponent<TextMeshPro>();
-            label.text = text;
             if (Font != null) label.font = Font;
             label.fontSize = 2.4f;
             label.alignment = TextAlignmentOptions.Center;
-            label.color = color;
             label.sortingOrder = BitsOrder + 1;
             label.rectTransform.sizeDelta = new Vector2(4f, 1f);
-
-            go.AddComponent<FxFloatingText>().label = label;
+            var number = go.AddComponent<FxFloatingText>();
+            number.label = label;
+            return number;
         }
+
+        public static void Float(Vector3 position, string text, Color color)
+        {
+            var number = numbers.Rent(null, position);
+            number.Init(text, color);
+            number.gameObject.SetActive(true);
+        }
+
+        internal static void Recycle(FxParticle particle) => particles.Return(particle);
+        internal static void Recycle(FxFloatingText number) => numbers.Return(number);
 
         /// <summary>Tints every sprite under target for a moment, then restores what each one had.</summary>
         public static void Flash(GameObject target, Color tint, float duration = 0.1f)

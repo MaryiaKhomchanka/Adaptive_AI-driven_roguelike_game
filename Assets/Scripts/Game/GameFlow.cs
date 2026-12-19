@@ -62,6 +62,9 @@ public sealed class GameFlow : MonoBehaviour
 
     void OnDestroy()
     {
+        rebinding?.Dispose();
+        rebinding = null;
+        rebindMap = null;
         SceneManager.sceneLoaded -= OnSceneLoaded;
         PlayerHealth.Died -= OnPlayerDied;
         DungeonEvents.DungeonCompleted -= OnDungeonCompleted;
@@ -73,18 +76,21 @@ public sealed class GameFlow : MonoBehaviour
 
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        // A scene loaded externally may have destroyed the old player.
+        rebinding?.Dispose();
+        rebinding = null;
+        rebindMap = null;
         StopAllCoroutines();
         paused = ended = false;
         Time.timeScale = 1f;
         HideAll();
 
         EnsureEventSystem();
-        var player = FindFirstObjectByType<PlayerInput>();
+        var player = FindAnyObjectByType<PlayerInput>();
         pauseAction = player != null ? player.actions["Pause"] : null;
 
         bindings = player != null ? player.actions : null;
-        var savedBindings = PlayerPrefs.GetString(BindingsKey, "");
-        if (bindings != null && savedBindings != "") bindings.LoadBindingOverridesFromJson(savedBindings);
+        LoadSavedBindings();
         RefreshRebinds();
 
         bossBar.SetActive(false);
@@ -96,7 +102,7 @@ public sealed class GameFlow : MonoBehaviour
             pendingToast = null;
         }
 
-        var runner = FindFirstObjectByType<DungeonRunner>();
+        var runner = FindAnyObjectByType<DungeonRunner>();
         if (runner != null) runner.advanceOnCompletion = false; // the victory screen decides what happens next
 
         if (scene.name == GameScenes.MainMenu) Show(mainPage);
@@ -104,13 +110,27 @@ public sealed class GameFlow : MonoBehaviour
 
     static void EnsureEventSystem()
     {
-        if (FindFirstObjectByType<EventSystem>() != null) return;
+        if (FindAnyObjectByType<EventSystem>() != null) return;
         var go = new GameObject("EventSystem", typeof(EventSystem));
         go.AddComponent<InputSystemUIInputModule>().AssignDefaultActions();
     }
 
     void OnPlayerDied()
     {
+        if (ended)
+        {
+            return;
+        }
+        ended = true;
+        var doors = FindAnyObjectByType<DoorInteractor>();
+        if (doors != null)
+        {
+            doors.enabled = false;
+            if (doors.bossPrompt != null)
+            {
+                doors.bossPrompt.Hide();
+            }
+        }
         SaveData.Current.deaths++;
         SaveData.Save();
         var lost = RunState.Discard();
@@ -121,6 +141,10 @@ public sealed class GameFlow : MonoBehaviour
 
     void OnCoinsCollected(int amount)
     {
+        if (ended)
+        {
+            return;
+        }
         RunState.AddCoins(amount);
         RefreshCoins();
     }
@@ -174,14 +198,14 @@ public sealed class GameFlow : MonoBehaviour
     {
         if (Time.unscaledTime > toastUntil && toast.gameObject.activeSelf) toast.gameObject.SetActive(false);
 
-        if (pauseAction == null || ended || !pauseAction.WasPressedThisFrame()) return;
+        if (rebinding != null || pauseAction == null || ended || !pauseAction.WasPressedThisFrame()) return;
         if (settingsPage.activeSelf) CloseSettings();
         else if (!BossPromptOpen()) SetPaused(!paused);
     }
 
     static bool BossPromptOpen()
     {
-        var prompt = FindFirstObjectByType<BossEntryPrompt>();
+        var prompt = FindAnyObjectByType<BossEntryPrompt>();
         return prompt != null && prompt.panel != null && prompt.panel.activeSelf;
     }
 
@@ -215,7 +239,8 @@ public sealed class GameFlow : MonoBehaviour
 
     void Go(string scene)
     {
-        var lost = RunState.Discard(); // leaving mid-run (hub/menu from pause) forfeits the run's loot
+        rebinding?.Cancel();
+        var lost = RunState.Discard(); // abandoning the run forfeits unbanked loot
         if (lost > 0) pendingToast = $"Run abandoned: {lost} coins lost";
         SaveData.Save();
         Time.timeScale = 1f;
@@ -230,7 +255,11 @@ public sealed class GameFlow : MonoBehaviour
         Show(settingsPage);
     }
 
-    void CloseSettings() => Show(settingsReturnPage != null ? settingsReturnPage : pausePage);
+    void CloseSettings()
+    {
+        rebinding?.Cancel();
+        Show(settingsReturnPage != null ? settingsReturnPage : pausePage);
+    }
 
     static void Quit()
     {
@@ -373,8 +402,68 @@ public sealed class GameFlow : MonoBehaviour
         UiKit.Slider(parent, value, v => { Refresh(v); onChange(v); });
     }
 
+    static string Conflict(InputAction action, string path)
+    {
+        if (string.IsNullOrEmpty(path)) return "Choose a control.";
+        if (string.Equals(path, "<Keyboard>/backspace", System.StringComparison.OrdinalIgnoreCase))
+            return "Backspace cancels rebinding.";
+
+        foreach (var other in action.actionMap.actions)
+        {
+            for (int i = 0; i < other.bindings.Count; i++)
+            {
+                if (other == action && i == 0) continue;
+                var binding = other.bindings[i];
+                // Ignore the 2D composite itself, but check its W, A, S and D parts.
+                if (binding.isComposite || !string.Equals(path, binding.effectivePath,
+                    System.StringComparison.OrdinalIgnoreCase)) continue;
+
+                if (action.name == "Pause" && other.name == "Cancel" &&
+                    string.Equals(path, "<Keyboard>/escape", System.StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                return $"Already used by {other.name}.";
+            }
+        }
+        return null;
+    }
+
+    void LoadSavedBindings()
+    {
+        if (bindings == null) return;
+        string saved = PlayerPrefs.GetString(BindingsKey, "");
+        if (string.IsNullOrEmpty(saved)) return;
+        bindings.LoadBindingOverridesFromJson(saved);
+
+        // Restoring one default can uncover another conflict. Each pass
+        // removes at least one invalid override or exits immediately.
+        bool repaired = false;
+        for (int pass = 0; pass < Rebinds.Length; pass++)
+        {
+            bool changed = false;
+            foreach (var entry in Rebinds)
+            {
+                var action = bindings.FindAction(entry.action);
+                if (action == null || action.bindings.Count == 0) continue;
+                var first = action.bindings[0];
+                if (first.overridePath == null || Conflict(action, first.effectivePath) == null)
+                    continue;
+
+                action.RemoveBindingOverride(0);
+                changed = true;
+                repaired = true;
+            }
+            if (!changed) break;
+        }
+
+        if (!repaired) return;
+        PlayerPrefs.SetString(BindingsKey, bindings.SaveBindingOverridesAsJson());
+        Toast("Conflicting controls reset to defaults.");
+    }
+
     void StartRebind(int index)
     {
+        rebinding?.Cancel();
         var action = bindings != null ? bindings.FindAction(Rebinds[index].action) : null;
         if (action == null)
         {
@@ -382,13 +471,24 @@ public sealed class GameFlow : MonoBehaviour
             return;
         }
 
-        rebinding?.Dispose();
         UiKit.SetButtonText(rebindButtons[index], $"{Rebinds[index].title}: press a key...");
         rebindMap = action.actionMap;
-        rebindMap.Disable(); // an enabled action can't be rebound
+        rebindMap.Disable();
         rebinding = action.PerformInteractiveRebinding(0)
             .WithControlsExcluding("<Mouse>")
             .WithCancelingThrough("<Keyboard>/backspace")
+            .OnApplyBinding((operation, path) =>
+            {
+                string conflict = Conflict(action, path);
+                if (conflict != null)
+                {
+                    Toast(conflict);
+                    return;
+                }
+
+                action.ApplyBindingOverride(0, path);
+                PlayerPrefs.SetString(BindingsKey, bindings.SaveBindingOverridesAsJson());
+            })
             .OnComplete(_ => FinishRebind())
             .OnCancel(_ => FinishRebind())
             .Start();
@@ -396,15 +496,17 @@ public sealed class GameFlow : MonoBehaviour
 
     void FinishRebind()
     {
+        var map = rebindMap;
+        rebindMap = null;
         rebinding?.Dispose();
         rebinding = null;
-        rebindMap?.Enable();
-        PlayerPrefs.SetString(BindingsKey, bindings.SaveBindingOverridesAsJson());
+        map?.Enable();
         RefreshRebinds();
     }
 
-    void ResetBindings()
+   void ResetBindings()
     {
+        rebinding?.Cancel();
         if (bindings == null)
         {
             Toast("Reset is available from the pause menu in-game");

@@ -15,6 +15,26 @@ public sealed class HubStation : MonoBehaviour
     public TMP_Text label;
 
     InputAction interact;
+    bool refreshLabel = true;
+    bool wasNear;
+    int lastCost;
+
+    void OnEnable()
+    {
+        refreshLabel = true;
+        InputSystem.onActionChange += OnActionChange;
+    }
+
+    void OnDisable()
+    {
+        InputSystem.onActionChange -= OnActionChange;
+    }
+
+    void OnActionChange(object source, InputActionChange change)
+    {
+        if (change == InputActionChange.BoundControlsChanged)
+            refreshLabel = true;
+    }
 
     void Start()
     {
@@ -30,10 +50,20 @@ public sealed class HubStation : MonoBehaviour
         }
         if (player == null || interact == null) return;
 
-        var near = Vector2.Distance(player.position, transform.position) <= reach;
-        var shown = action == StationAction.BuyHealth ? $"{title}: +1 heart ({HealthCost()}c)" : title;
-        label.text = near ? $"[E] {shown}" : shown;
-        label.color = near ? Color.yellow : Color.white;
+        Vector2 delta = player.position - transform.position;
+        bool near = delta.sqrMagnitude <= reach * reach;
+        int cost = action == StationAction.BuyHealth ? HealthCost() : 0;
+
+        if (refreshLabel || near != wasNear || cost != lastCost)
+        {
+            string shown = action == StationAction.BuyHealth
+                ? $"{title}: +1 heart ({cost}c)" : title;
+            label.text = near ? $"[{interact.GetBindingDisplayString(0)}] {shown}" : shown;
+            label.color = near ? Color.yellow : Color.white;
+            wasNear = near;
+            lastCost = cost;
+            refreshLabel = false;
+        }
 
         if (!near || !interact.WasPressedThisFrame() || GameFlow.Instance == null) return;
         switch (action)

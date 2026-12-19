@@ -76,40 +76,94 @@ Shader "Generation/Pixel Lit"
             }
 
             // Set globally by DungeonLighting.
-            float _ActorAmbient;       // scene ambient level that must not count as "seen" (reveal only)
-            float _LightPixelsPerUnit; // light "pixel" density in world space; <= 0 keeps the smooth light
-            float _LightSteps;         // brightness levels per 1.0 of light; <= 0 keeps the smooth light
+float _ActorAmbient;
+float _LightPixelsPerUnit;
+float _LightSteps;
+float4 _LightPixelOrigin;
 
-            // Same as Sprite-Lit-Default, but the light texture is read at a world-snapped position (square light pixels
-            // that stay put as the camera moves) and its brightness is quantized (a pixel ladder). With _RevealRange > 0
-            // alpha also follows that stepped light above ambient, so actors are cut off along the ladder and the shadows.
-            half4 LitFragment(Varyings input) : SV_Target
-            {
-            #if USE_SHAPE_LIGHT_TYPE_0
-                if (_LightPixelsPerUnit > 0)
-                {
-                    float2 snapped = (floor(input.worldXY * _LightPixelsPerUnit) + 0.5) / _LightPixelsPerUnit;
-                    float4 clip = TransformWorldToHClip(float3(snapped, 0));
-                    input.lightingUV = half2(ComputeScreenPos(clip / clip.w).xy);
-                }
-            #endif
+float _PixelTorchEnabled;
+float _TorchRadius;
+float _TorchIntensity;
+float4 _TorchColor;
 
-                half4 lit = CommonLitFragment(input, input.color);
+half4 LitFragment(Varyings input) : SV_Target
+{
+    // Use normal scene lighting when there is no dungeon torch.
+    if (_PixelTorchEnabled < 0.5)
+        return CommonLitFragment(input, input.color);
 
-            #if USE_SHAPE_LIGHT_TYPE_0
-                half3 light = SAMPLE_TEXTURE2D(_ShapeLightTexture0, sampler_ShapeLightTexture0, input.lightingUV).rgb;
-                half brightness = dot(light, half3(0.299, 0.587, 0.114));
-                if (_LightSteps > 0)
-                {
-                    half stepped = floor(brightness * _LightSteps + 0.5) / _LightSteps;
-                    lit.rgb *= stepped / max(brightness, 0.0001);
-                    brightness = stepped;
-                }
-                if (_RevealRange > 0)
-                    lit.a *= saturate((brightness - _ActorAmbient) / _RevealRange);
-            #endif
-                return lit;
-            }
+    half4 sprite = input.color
+        * SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
+
+    if (sprite.a <= 0)
+        discard;
+
+// World-space grid for stable wall shadows.
+    float2 snappedWorld = input.worldXY;
+
+// Torch-relative grid for consistent light rings.
+    float2 relative = input.worldXY - _LightPixelOrigin.xy;
+
+    if (_LightPixelsPerUnit > 0)
+    {
+        float ppu = _LightPixelsPerUnit;
+
+        snappedWorld = (floor(snappedWorld * ppu) + 0.5) / ppu;
+
+        relative = (floor(relative * ppu) + 0.5) / ppu;
+    }
+
+    // Calculate the rings directly from distance.
+    float radius = max(_TorchRadius, 0.001);
+    float innerRadius = radius * 0.25;
+    float distanceFromTorch = length(relative);
+
+    float falloff = saturate(
+        (radius - distanceFromTorch) / (radius - innerRadius));
+
+    float strength = falloff * _TorchIntensity * _TorchColor.a;
+
+    // Quantize BEFORE applying the sampled shadow.
+    if (_LightSteps > 0)
+    {
+        strength = floor(strength * _LightSteps + 0.5)
+            / _LightSteps;
+    }
+
+    // Blend style 1 contains the white shadow-visibility light.
+    float visibility = 0;
+
+#if USE_SHAPE_LIGHT_TYPE_1
+    float3 samplePosition = float3(snappedWorld, _LightPixelOrigin.z);
+
+    float4 clip = TransformWorldToHClip(samplePosition);
+    float2 lightUV = ComputeScreenPos(clip / clip.w).xy;
+
+    float mask = SAMPLE_TEXTURE2D(
+        _ShapeLightTexture1,
+        sampler_ShapeLightTexture1,
+        lightUV).r;
+
+    visibility = saturate(mask * _HDREmulationScale);
+#endif
+
+    float3 directLight = _TorchColor.rgb * strength * visibility;
+
+    // Terrain retains ambient illumination outside the torch.
+    sprite.rgb *= max(_ActorAmbient, 0.0) + directLight;
+
+    // Actors are revealed by torch light, excluding ambient light.
+    if (_RevealRange > 0)
+    {
+        float brightness = dot(
+            directLight,
+            float3(0.299, 0.587, 0.114));
+
+        sprite.a *= saturate(brightness / _RevealRange);
+    }
+
+    return sprite;
+}
             ENDHLSL
         }
 

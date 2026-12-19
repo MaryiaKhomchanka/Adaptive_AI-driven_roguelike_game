@@ -30,10 +30,9 @@ public class BossController : MonoBehaviour
     private EnemyHealth health;
     private EnemyMovement movement;
     private EnemyBehaviour behaviour;
-    private SpriteRenderer[] sprites;
-    private Color[] baseColors;
+    private Generation.Runtime.FxFlash tintController;
     private Transform player;
-    private int wallMask;
+    private int summonBlockers;
     private readonly List<GameObject> minions = new List<GameObject>();
 
     private void Awake()
@@ -42,10 +41,10 @@ public class BossController : MonoBehaviour
         health = GetComponent<EnemyHealth>();
         movement = GetComponent<EnemyMovement>();
         behaviour = GetComponent<EnemyBehaviour>();
-        sprites = GetComponentsInChildren<SpriteRenderer>();
-        baseColors = new Color[sprites.Length];
-        for (var i = 0; i < sprites.Length; i++) baseColors[i] = sprites[i].color;
-        wallMask = LayerMask.GetMask("Walls");
+        tintController = GetComponent<Generation.Runtime.FxFlash>();
+        if (tintController == null)
+            tintController = gameObject.AddComponent<Generation.Runtime.FxFlash>();
+        summonBlockers = LayerMask.GetMask("Walls", "Enemy", "Player");
     }
 
     // Rooms are frozen with SetActive(false), which kills coroutines: restart the loop and undo a half-done ability.
@@ -123,22 +122,58 @@ public class BossController : MonoBehaviour
         Pause(Color.green);
         yield return new WaitForSeconds(telegraphSeconds * 0.66f);
 
-        if (!health.IsDead && minionPrefab != null)
+        var room = GetComponentInParent<Generation.Runtime.RoomController>();
+        if (!health.IsDead && room != null && room.State == Generation.Runtime.RoomState.Active
+            && room.Floor != null && minionPrefab != null
+            && minionPrefab.TryGetComponent<BoxCollider2D>(out var box))
         {
             minions.RemoveAll(m => m == null);
-            for (var i = 0; i < minionsPerSummon && minions.Count < maxMinions; i++)
-            {
-                var position = (Vector2)transform.position + Random.insideUnitCircle.normalized * summonRadius;
-                if (Physics2D.OverlapCircle(position, 0.4f, wallMask) != null) continue;
+            Vector2 scale = box.transform.localScale;
+            Vector2 size = Vector2.Scale(box.size, scale);
+            Vector2 offset = Vector2.Scale(box.offset, scale);
 
-                // parent = the room's Spawned container (not the boss), so minions keep the room's freeze/destroy lifecycle
+            for (int i = 0; i < minionsPerSummon && minions.Count < maxMinions; i++)
+            {
+                if (!TrySummonPoint(room.Floor, size, offset, out var position)) continue;
+
                 var minion = Instantiate(minionPrefab, position, Quaternion.identity, transform.parent);
+                foreach (var sr in minion.GetComponentsInChildren<SpriteRenderer>())
+                    sr.sortingOrder = Generation.Runtime.DungeonBuilder.ActorSortingOrder;
                 Generation.Runtime.PixelLit.Actor(minion);
                 minions.Add(minion);
             }
         }
-
         Resume();
+    }
+
+    private bool TrySummonPoint(UnityEngine.Tilemaps.Tilemap floor, Vector2 size,
+        Vector2 offset, out Vector2 position)
+    {
+        for (int attempt = 0; attempt < 8; attempt++)
+        {
+            Vector2 p = body.position + Random.insideUnitCircle.normalized * summonRadius;
+            Vector2 center = p + offset;
+            Vector2 half = size * 0.5f;
+            Vector3Int lo = floor.WorldToCell(center - half);
+            Vector3Int hi = floor.WorldToCell(center + half);
+            bool onFloor = true;
+            for (int x = lo.x; x <= hi.x && onFloor; x++)
+            for (int y = lo.y; y <= hi.y; y++)
+            {
+                if (floor.HasTile(new Vector3Int(x, y, lo.z))) continue;
+                onFloor = false;
+                break;
+            }
+
+            if (!onFloor || Physics2D.OverlapBox(center, size, 0f, summonBlockers) != null)
+                continue;
+
+            position = p;
+            return true;
+        }
+
+        position = default;
+        return false;
     }
 
     // EnemyMovement.FixedUpdate rewrites velocity every step, so it has to be off while the boss drives the body itself.
@@ -148,12 +183,12 @@ public class BossController : MonoBehaviour
         movement.enabled = false;
         behaviour.enabled = false;
         body.linearVelocity = Vector2.zero;
-        foreach (var sprite in sprites) sprite.color = tint;
+        tintController.SetWarning(tint);
     }
 
     private void Resume()
     {
-        for (var i = 0; i < sprites.Length; i++) sprites[i].color = baseColors[i];
+        tintController.SetWarning(null);
         if (health.IsDead) return;
         movement.enabled = true;
         behaviour.enabled = true;

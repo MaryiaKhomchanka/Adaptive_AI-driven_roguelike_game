@@ -27,6 +27,9 @@ namespace Generation.Runtime
                 NpcChance = config.npcChance,
                 ShapeWeights = config.ToShapeWeights(),
                 MaxGenerationAttempts = config.maxGenerationAttempts,
+                BaseThreatPerChunk = config.baseThreatPerChunk,
+                LootPerChunkBase = config.lootPerChunkBase,
+                DungeonScale = config.DungeonScale(dungeonIndex),
             };
         }
     }

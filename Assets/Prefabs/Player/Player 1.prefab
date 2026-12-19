@@ -167,6 +167,22 @@ MonoBehaviour:
         m_CallState: 2
     m_ActionId: e3eff0e4-f1c6-48da-bec9-3d43cf5db944
     m_ActionName: 'Player/Move[/Keyboard/w,/Keyboard/s,/Keyboard/a,/Keyboard/d]'
+  - m_PersistentCalls:
+      m_Calls: []
+    m_ActionId: 2a65e017-29e9-43d5-8a0a-aeeb32097cad
+    m_ActionName: 'Player/Attack[/Keyboard/f,/Mouse/leftButton]'
+  - m_PersistentCalls:
+      m_Calls: []
+    m_ActionId: 4e6ffe8e-f67e-487a-bca0-ecb8a5230e43
+    m_ActionName: 'Player/Interact[/Keyboard/e]'
+  - m_PersistentCalls:
+      m_Calls: []
+    m_ActionId: 41bc277c-4fd4-4138-86cc-0cfad3283bb2
+    m_ActionName: 'Player/Cancel[/Keyboard/escape,/Keyboard/q]'
+  - m_PersistentCalls:
+      m_Calls: []
+    m_ActionId: 0137dd7c-eb8b-46db-8224-b094cb3c213a
+    m_ActionName: 'Player/Pause[/Keyboard/escape]'
   m_NeverAutoSwitchControlSchemes: 0
   m_DefaultControlScheme: 
   m_DefaultActionMap: Player
@@ -184,7 +200,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: be3fe6af1524ec145ba03eb4e7a8c52a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  moveSpeed: 10
+  moveSpeed: 6
 --- !u!114 &3397864541600033834
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -205,6 +221,7 @@ MonoBehaviour:
   speed: 10
   cooldown: 0.25
   spawnOffset: 0.5
+  attackActionName: Attack
 --- !u!114 &5705721994032308130
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -217,7 +234,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f07b5967dedf34360bf4cd4eec308d62, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
-  maxHealth: 5
+  maxHealth: 10
   heartUI: {fileID: 0}
 --- !u!95 &8342400989729250734
 Animator:

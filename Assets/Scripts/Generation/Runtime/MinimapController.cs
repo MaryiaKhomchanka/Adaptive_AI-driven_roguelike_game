@@ -10,12 +10,8 @@ namespace Generation.Runtime
     enum MinimapRoomState { Hidden, Seen, BossHint, Visited, Current }
 
     /// <summary>
-    /// Spec section 11: built from DungeonLayout, no second camera. One chunk = a square; a room's chunks sit
-    /// flush against each other (no seam) while different rooms keep a gap, by using each room's own minimum
-    /// chunk as a local origin inside the shared (gapped) chunk grid. All positions are chunk *centers* -
-    /// RectTransforms default to a center pivot, so corner-based math here would visibly offset everything
-    /// toward one corner (which is what made icons/dot look pinned to a chunk's corner before this fix).
-    /// Icons are pooled per room (fixed 6 slots, toggled) rather than destroyed/recreated on every refresh.
+    /// Each chunk has a fixed center on one shared grid. A chunk extends
+    /// halfway into the gap on sides that touch its own room.
     /// </summary>
     public sealed class MinimapController : MonoBehaviour
     {
@@ -51,7 +47,7 @@ namespace Generation.Runtime
             RoomMemberKind.Enemy, RoomMemberKind.Loot, RoomMemberKind.Treasure,
             RoomMemberKind.Shop, RoomMemberKind.Npc, RoomMemberKind.Boss,
         };
-
+        readonly List<(int roomA, int roomB, Image image)> doorImages = new List<(int roomA, int roomB, Image image)>();
         readonly Dictionary<int, List<Image>> roomChunkImages = new Dictionary<int, List<Image>>();
         readonly Dictionary<int, Image[]> roomIconPool = new Dictionary<int, Image[]>();
         RectTransform playerDot;
@@ -96,24 +92,22 @@ namespace Generation.Runtime
             foreach (Transform child in content) Destroy(child.gameObject);
             roomChunkImages.Clear();
             roomIconPool.Clear();
+            doorImages.Clear();
 
             foreach (var room in layout.Rooms)
             {
-                var minX = room.Chunks.Min(c => c.X);
-                var minY = room.Chunks.Min(c => c.Y);
-                var images = new List<Image>();
-
+                var images = new List<Image>(room.Chunks.Length);
+                Vector2 centerLocal = Vector2.zero;
                 foreach (var chunk in room.Chunks)
                 {
-                    var image = CreateImage($"Chunk_{room.Id}_{chunk.X}_{chunk.Y}", content, new Vector2(chunkSize, chunkSize));
-                    image.rectTransform.anchoredPosition = ChunkCenterLocal(minX, minY, chunk.X, chunk.Y);
+                    GetChunkRect(room, chunk, out var center, out var size);
+                    var image = CreateImage($"Chunk_{room.Id}_{chunk.X}_{chunk.Y}", content, size);
+                    image.rectTransform.anchoredPosition = center;
                     images.Add(image);
+                    centerLocal += ChunkCenter(chunk);
                 }
                 roomChunkImages[room.Id] = images;
-
-                var centerLocal = new Vector2(
-                    (float)room.Chunks.Average(c => c.X - minX),
-                    (float)room.Chunks.Average(c => c.Y - minY)) * chunkSize + RoomLocalOrigin(minX, minY) + Vector2.one * chunkSize / 2f;
+                centerLocal /= room.Chunks.Length;
 
                 var iconRowGO = new GameObject($"Icons_{room.Id}", typeof(RectTransform));
                 iconRowGO.transform.SetParent(content, false);
@@ -145,25 +139,18 @@ namespace Generation.Runtime
         {
             foreach (var door in layout.Doors)
             {
-                var roomA = layout.Rooms.First(r => r.Id == door.RoomA);
-                var minXA = roomA.Chunks.Min(c => c.X);
-                var minYA = roomA.Chunks.Min(c => c.Y);
-                var chunkACenter = ChunkCenterLocal(minXA, minYA, door.ChunkA.X, door.ChunkA.Y);
+                var a = ChunkCenter(door.ChunkA);
+                var b = ChunkCenter(door.ChunkA + door.SideA.Step());
+                bool verticalTravel = door.SideA == Dir.N || door.SideA == Dir.S;
+                float width = chunkSize * 0.4f;
+                var size = verticalTravel
+                    ? new Vector2(width, chunkGap)
+                    : new Vector2(chunkGap, width);
 
-                var isHorizontal = door.SideA == Dir.N || door.SideA == Dir.S;
-                var image = CreateImage($"Door_{door.RoomA}_{door.RoomB}", content,
-                    isHorizontal ? new Vector2(chunkSize * 0.4f, chunkGap) : new Vector2(chunkGap, chunkSize * 0.4f));
+                var image = CreateImage($"Door_{door.RoomA}_{door.RoomB}", content, size);
                 image.color = doorConnectorColor;
-
-                var halfStep = (chunkSize + chunkGap) / 2f;
-                var offset = door.SideA switch
-                {
-                    Dir.N => new Vector2(0, halfStep),
-                    Dir.S => new Vector2(0, -halfStep),
-                    Dir.E => new Vector2(halfStep, 0),
-                    _ => new Vector2(-halfStep, 0),
-                };
-                image.rectTransform.anchoredPosition = chunkACenter + offset;
+                image.rectTransform.anchoredPosition = (a + b) * 0.5f;
+                doorImages.Add((door.RoomA, door.RoomB, image));
             }
         }
 
@@ -177,29 +164,28 @@ namespace Generation.Runtime
             return image;
         }
 
-        /// <summary>Pixel-space center of one chunk, in a room-independent grid where different rooms' chunks
-        /// are chunkGap apart but a single room's own chunks are exactly chunkSize apart (no seam).</summary>
-        Vector2 ChunkCenterLocal(int roomMinX, int roomMinY, int chunkX, int chunkY) =>
-            RoomLocalOrigin(roomMinX, roomMinY) + new Vector2(chunkX - roomMinX, chunkY - roomMinY) * chunkSize + Vector2.one * chunkSize / 2f;
+        float GridStep => chunkSize + chunkGap;
 
-        Vector2 RoomLocalOrigin(int minChunkX, int minChunkY) =>
-            new Vector2(minChunkX, minChunkY) * (chunkSize + chunkGap);
+        Vector2 ChunkCenter(Cell chunk) =>
+            new Vector2(chunk.X + 0.5f, chunk.Y + 0.5f) * GridStep;
 
-        /// <summary>
-        /// The player's marker is always exactly at the panel's center; the map scrolls under it instead of
-        /// snapping to a room's center. Doors are now instant teleports (DoorInteractor), not continuous
-        /// walking, so there's no longer a "straddling two rooms" case to worry about here.
-        /// </summary>
+        void GetChunkRect(RoomNode room, Cell chunk, out Vector2 center, out Vector2 size)
+        {
+            float halfGap = chunkGap * 0.5f;
+            float left  = room.Chunks.Contains(chunk + Dir.W.Step()) ? halfGap : 0f;
+            float right = room.Chunks.Contains(chunk + Dir.E.Step()) ? halfGap : 0f;
+            float down  = room.Chunks.Contains(chunk + Dir.S.Step()) ? halfGap : 0f;
+            float up    = room.Chunks.Contains(chunk + Dir.N.Step()) ? halfGap : 0f;
+
+            center = ChunkCenter(chunk) + new Vector2(right - left, up - down) * 0.5f;
+            size = new Vector2(chunkSize + left + right, chunkSize + down + up);
+        }
+
         void RecenterOnPlayer()
         {
-            if (playerDot == null || player == null || transitionController == null) return;
-            if (!builder.RoomsById.TryGetValue(transitionController.CurrentRoomId, out var currentRoom)) return;
-
-            var minX = currentRoom.Room.Chunks.Min(c => c.X);
-            var minY = currentRoom.Room.Chunks.Min(c => c.Y);
-            var chunkPos = new Vector2(player.position.x, player.position.y) / ShapeDefinition.ChunkTiles;
-            var playerLocal = RoomLocalOrigin(minX, minY) + (chunkPos - new Vector2(minX, minY)) * chunkSize;
-
+            if (playerDot == null || player == null) return;
+            Vector2 playerLocal = (Vector2)player.position *
+                (GridStep / ShapeDefinition.ChunkTiles);
             playerDot.anchoredPosition = playerLocal;
             content.anchoredPosition = -playerLocal;
         }
@@ -224,6 +210,11 @@ namespace Generation.Runtime
 
                 var showIcons = revealAll || state == MinimapRoomState.Visited || state == MinimapRoomState.Current;
                 RefreshIcons(room, showIcons);
+            }
+            foreach (var connector in doorImages)
+            {
+                bool visible = revealAll || visited.Contains(connector.roomA) || visited.Contains(connector.roomB);
+                connector.image.gameObject.SetActive(visible);
             }
         }
 

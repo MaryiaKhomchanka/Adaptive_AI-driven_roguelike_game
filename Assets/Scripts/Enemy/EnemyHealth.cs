@@ -53,6 +53,11 @@ public class EnemyHealth : MonoBehaviour, IDamageable
 
     private void Die()
     {
+        if (TryGetComponent<Rigidbody2D>(out var rb))
+        {
+            rb.linearVelocity = Vector2.zero;
+            rb.simulated = false;
+        }
         dead = true;
         if (attack != null)
         {

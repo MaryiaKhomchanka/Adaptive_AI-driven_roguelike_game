@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Generation.Runtime
 {
-    public sealed class FxParticle : MonoBehaviour
+    public sealed class FxParticle : MonoBehaviour, IPooledVisual
     {
         Vector2 velocity;
         Color color;
@@ -13,15 +13,17 @@ namespace Generation.Runtime
         float startAlpha;
         SpriteRenderer sprite;
 
-        public void Init(Vector2 startVelocity, Color tint, float lifetime, float scale, float damping, float alpha)
+        public void Init(Vector2 startVelocity, Color tint, float lifetime, float scale, float damping, float alpha, int sortingOrder)
         {
+            age = 0f;
             velocity = startVelocity;
             color = tint;
             life = Mathf.Max(0.01f, lifetime);
             startScale = scale;
             drag = damping;
             startAlpha = alpha;
-            sprite = GetComponent<SpriteRenderer>();
+            if (sprite == null) sprite = GetComponent<SpriteRenderer>();
+            sprite.sortingOrder = sortingOrder;
             Apply(0f);
         }
 
@@ -30,7 +32,7 @@ namespace Generation.Runtime
             age += Time.deltaTime;
             if (age >= life)
             {
-                Destroy(gameObject);
+                Fx.Recycle(this);
                 return;
             }
 

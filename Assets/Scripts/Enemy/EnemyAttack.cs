@@ -39,8 +39,7 @@ public class EnemyAttack : MonoBehaviour
         }
         pending = false;
         Vector2 spawnPosition = (Vector2)transform.position + direction * offset;
-        Projectile bullet = Instantiate(projectilePrefab, spawnPosition, Quaternion.identity, transform.parent);
-        bullet.Shoot(direction, speed, damage, target);
+        Projectile.Fire(projectilePrefab, spawnPosition, direction, speed, damage, target, transform.parent);
     }
 
     public void Finish() 

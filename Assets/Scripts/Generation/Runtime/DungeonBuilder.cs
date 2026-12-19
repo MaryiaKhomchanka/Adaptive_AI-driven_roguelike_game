@@ -62,11 +62,22 @@ namespace Generation.Runtime
 
         public void Clear()
         {
+            foreach(var member in GetComponentsInChildren<RoomMember>(true))
+            {
+                member.SuppressRemovalReport();
+            }
             for (var i = transform.childCount - 1; i >= 0; i--)
             {
                 var child = transform.GetChild(i).gameObject;
-                if (Application.isPlaying) Destroy(child);
-                else DestroyImmediate(child);
+                child.SetActive(false);
+                if (Application.isPlaying)
+                {
+                    Destroy(child);
+                }
+                else
+                {
+                    DestroyImmediate(child);
+                }
             }
             RoomsById.Clear();
             CurrentLayout = null;
@@ -117,9 +128,9 @@ namespace Generation.Runtime
 
             var openSides = OpenSidesOf(layout, room);
 
-            PaintFloorAndDecor(floor, floorDecor, grid2D, w, h, anchorTileX, anchorTileY, Rng.ForStep(seed, $"tiles-{room.Id}"));
-            PaintWalls(walls, room, openSides);
-            if (wallShadows) WallShadows.Build(walls);
+            var area = new BoundsInt(anchorTileX, anchorTileY, 0, w, h, 1);
+            PaintFloorAndDecor(floor, floorDecor, grid2D, area, Rng.ForStep(seed, $"tiles-{room.Id}"));
+            PaintWalls(walls, room, openSides, area);
             PlaceProps(controller, grid2D, w, h, '#', PropClass.Obstacle, anchorTileX, anchorTileY, Rng.ForStep(seed, $"props-obstacle-{room.Id}"));
             PlaceProps(controller, grid2D, w, h, 'P', PropClass.SolidDecor, anchorTileX, anchorTileY, Rng.ForStep(seed, $"props-decor-{room.Id}"));
 
@@ -207,8 +218,9 @@ namespace Generation.Runtime
             {
                 var (edge, size) = DoorShape(door);
                 var into = DirVector(door.SideA); // points from RoomA into RoomB
-                var entryInB = edge + into * 1.5f;
-                var entryInA = edge - into * 1.5f;
+                const float entryDistance = 1.75f;
+                var entryInB = edge + into * entryDistance;
+                var entryInA = edge - into * entryDistance;
 
                 // each room's copy sits in its own wall row: half a tile either side of the chunk edge
                 CreateDoor(RoomsById[door.RoomA], door.RoomA, door.RoomB, edge - into * 0.5f, size, entryInB);
@@ -302,23 +314,29 @@ namespace Generation.Runtime
             return tilemap;
         }
 
-        void PaintFloorAndDecor(Tilemap floor, Tilemap floorDecor, char[,] grid2D, int w, int h, int anchorTileX, int anchorTileY, Rng rng)
+        void PaintFloorAndDecor(Tilemap floor, Tilemap floorDecor, char[,] grid2D,
+            BoundsInt area, Rng rng)
         {
-            for (var tx = 0; tx < w; tx++)
+            int w = area.size.x;
+            int h = area.size.y;
+            var tiles = floorVariants != null && floorVariants.Length > 0
+                ? new TileBase[w * h] : null;
+
+            // Keep the original iteration order for seeded random draws.
+            for (int tx = 0; tx < w; tx++)
+            for (int ty = 0; ty < h; ty++)
             {
-                for (var ty = 0; ty < h; ty++)
-                {
-                    var c = grid2D[tx, ty];
-                    if (c == 'X') continue;
+                char c = grid2D[tx, ty];
+                if (c == 'X') continue;
 
-                    var cell = new Vector3Int(anchorTileX + tx, anchorTileY + ty, 0);
-                    if (floorVariants != null && floorVariants.Length > 0)
-                        floor.SetTile(cell, floorVariants[rng.NextInt(0, floorVariants.Length)]);
+                if (tiles != null)
+                    tiles[tx + ty * w] = floorVariants[rng.NextInt(0, floorVariants.Length)];
 
-                    if (c == ',' && floorDecorTile != null)
-                        floorDecor.SetTile(cell, floorDecorTile);
-                }
+                if (c == ',' && floorDecorTile != null)
+                    floorDecor.SetTile(new Vector3Int(area.xMin + tx, area.yMin + ty, 0), floorDecorTile);
             }
+
+            if (tiles != null) floor.SetTilesBlock(area, tiles);
         }
 
         static HashSet<(Cell chunk, Dir side)> OpenSidesOf(DungeonLayout layout, RoomNode room)
@@ -332,30 +350,33 @@ namespace Generation.Runtime
             return openSides;
         }
 
-        void PaintWalls(Tilemap walls, RoomNode room, HashSet<(Cell chunk, Dir side)> openSides)
+        void PaintWalls(Tilemap walls, RoomNode room,
+            HashSet<(Cell chunk, Dir side)> openSides, BoundsInt area)
         {
             if (wallTile == null) return;
 
             var ownChunks = new HashSet<Cell>(room.Chunks);
+            int w = area.size.x;
+            var tiles = new TileBase[w * area.size.y];
 
             foreach (var chunk in room.Chunks)
+            foreach (var dir in DirExtensions.All)
             {
-                foreach (var dir in DirExtensions.All)
+                if (ownChunks.Contains(chunk + dir.Step())) continue;
+                bool isOpen = openSides.Contains((chunk, dir));
+                for (int i = 0; i < ShapeDefinition.ChunkTiles; i++)
                 {
-                    if (ownChunks.Contains(chunk + dir.Step())) continue; // internal boundary, no wall
-
-                    var isOpen = openSides.Contains((chunk, dir));
-                    for (var i = 0; i < ShapeDefinition.ChunkTiles; i++)
-                    {
-                        if (isOpen && (i == 7 || i == 8)) continue; // door opening, 2 tiles wide
-
-                        var (lx, ly) = BorderLocalTile(dir, i);
-                        var tileX = chunk.X * ShapeDefinition.ChunkTiles + lx;
-                        var tileY = chunk.Y * ShapeDefinition.ChunkTiles + ly;
-                        walls.SetTile(new Vector3Int(tileX, tileY, 0), wallTile);
-                    }
+                    if (isOpen && (i == 7 || i == 8)) continue;
+                    var (lx, ly) = BorderLocalTile(dir, i);
+                    int x = chunk.X * ShapeDefinition.ChunkTiles + lx - area.xMin;
+                    int y = chunk.Y * ShapeDefinition.ChunkTiles + ly - area.yMin;
+                    tiles[x + y * w] = wallTile;
                 }
             }
+
+            walls.SetTilesBlock(area, tiles);
+            if (wallShadows)
+                WallShadows.Build(walls.transform, area, tiles);
         }
 
         static (int lx, int ly) BorderLocalTile(Dir side, int index)

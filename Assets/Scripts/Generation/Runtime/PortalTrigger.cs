@@ -34,10 +34,25 @@ namespace Generation.Runtime
 
             foreach (var room in layout.Rooms)
             {
-                enemiesLeftAlive += RoomActivity.GetCount(room.Id, RoomMemberKind.Enemy);
-                lootLeftUnpicked += RoomActivity.GetCount(room.Id, RoomMemberKind.Loot);
-                if (room.Enemies.Count > 0 && RoomActivity.GetCount(room.Id, RoomMemberKind.Enemy) == 0)
+                bool visited = builder.RoomsById.TryGetValue(room.Id, out var controller) && controller.HasBeenVisited;
+                int enemiesRemaining;
+                int lootRemaining;
+                if (visited)
+                {
+                    enemiesRemaining = RoomActivity.GetCount(room.Id, RoomMemberKind.Enemy);
+                    lootRemaining = RoomActivity.GetCount(room.Id, RoomMemberKind.Loot);
+                }
+                else
+                {
+                    enemiesRemaining = room.Enemies.Count;
+                    lootRemaining = room.Loot.Count;
+                }
+                enemiesLeftAlive += enemiesRemaining;
+                lootLeftUnpicked += lootRemaining;
+                if (visited && room.Enemies.Count > 0 && enemiesRemaining == 0)
+                {
                     roomsCleared++;
+                }
             }
 
             var roomsVisited = builder.RoomsById.Values.Count(rc => rc.HasBeenVisited);
