@@ -18,11 +18,14 @@ namespace Generation.Runtime
             if (panel != null) panel.SetActive(false);
         }
 
-        public void Show()
+        public void Show(string confirmKey, string cancelKeys)
         {
-            if (panel != null) panel.SetActive(true);
+            if (panel == null) return;
+            var text = panel.GetComponentInChildren<TMP_Text>(true);
+            if (text != null)
+                text.text = $"Boss room ahead. Enter?\n{confirmKey} - yes, {cancelKeys} - no";
+            panel.SetActive(true);
         }
-
         public void Hide()
         {
             if (panel != null) panel.SetActive(false);

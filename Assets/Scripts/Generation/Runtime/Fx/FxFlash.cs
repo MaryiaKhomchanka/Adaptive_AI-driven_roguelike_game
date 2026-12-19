@@ -2,35 +2,57 @@ using UnityEngine;
 
 namespace Generation.Runtime
 {
+    [DisallowMultipleComponent]
     public sealed class FxFlash : MonoBehaviour
     {
         SpriteRenderer[] sprites;
-        Color[] originals;
-        float until;
+        Color[] baseColors;
+        Color? warning;
+        Color hitColor;
+        float hitUntil;
+
+        void CacheSprites()
+        {
+            if (sprites != null) return;
+            sprites = GetComponentsInChildren<SpriteRenderer>(true);
+            baseColors = new Color[sprites.Length];
+            for (int i = 0; i < sprites.Length; i++)
+                baseColors[i] = sprites[i].color;
+        }
+
+        public void SetWarning(Color? tint)
+        {
+            warning = tint;
+            ApplyTint();
+        }
 
         public void Begin(Color tint, float duration)
         {
-            if (sprites == null)
-            {
-                sprites = GetComponentsInChildren<SpriteRenderer>();
-                originals = new Color[sprites.Length];
-                for (var i = 0; i < sprites.Length; i++) originals[i] = sprites[i].color;
-            }
-            else if (until <= 0f) // flash already over: remember what the sprites have now (another effect may have re-tinted them)
-            {
-                for (var i = 0; i < sprites.Length; i++) originals[i] = sprites[i].color;
-            }
-
-            foreach (var sprite in sprites) sprite.color = tint;
-            until = Time.time + duration;
+            hitColor = tint;
+            hitUntil = Time.time + Mathf.Max(0f, duration);
+            ApplyTint();
         }
 
         void Update()
         {
-            if (until <= 0f || Time.time < until) return;
-            for (var i = 0; i < sprites.Length; i++)
-                if (sprites[i] != null) sprites[i].color = originals[i];
-            until = 0f;
+            if (Time.time >= hitUntil) ApplyTint();
+        }
+
+        void ApplyTint()
+        {
+            CacheSprites();
+            bool flashing = Time.time < hitUntil;
+            for (int i = 0; i < sprites.Length; i++)
+            {
+                var sprite = sprites[i];
+                if (sprite == null) continue;
+                Color next = warning ?? (flashing ? hitColor : baseColors[i]);
+                next.a = sprite.color.a;
+                sprite.color = next;
+            }
+
+            // Only run Update while waiting for a hit flash to end.
+            enabled = flashing;
         }
     }
 }

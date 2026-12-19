@@ -52,8 +52,19 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     {
         isDead = true;
         currentHealth = 0;
-
+        if (TryGetComponent<PlayerAttack>(out var attack))
+        {
+            attack.enabled = false;
+        }
         GetComponent<PlayerMovements>().DisableMovement();
+        if (TryGetComponent<Rigidbody2D>(out var body))
+        {
+            body.simulated = false;
+        }
+        if (TryGetComponent<UnityEngine.InputSystem.PlayerInput>(out var input))
+        {
+            input.DeactivateInput();
+        }
         animator.SetTrigger("Dead");
         Died?.Invoke();
     }

@@ -18,7 +18,7 @@ namespace Generation.Runtime
         static readonly FieldInfo PathField = typeof(ShadowCaster2D).GetField("m_ShapePath", Private);
         static readonly FieldInfo HashField = typeof(ShadowCaster2D).GetField("m_ShapePathHash", Private);
 
-        public static void Build(Tilemap walls)
+        public static void Build(Transform parent, BoundsInt bounds, TileBase[] tiles)
         {
             if (PathField == null || HashField == null)
             {
@@ -26,15 +26,15 @@ namespace Generation.Runtime
                 return;
             }
 
-            foreach (var rect in MergeIntoRects(walls))
-                AddBox(walls.transform, rect);
+            foreach (var rect in MergeIntoRects(bounds, tiles))
+                AddBox(parent, rect);
         }
 
         /// <summary>Greedy merge: horizontal runs per row, then identical runs on consecutive rows are stacked.</summary>
-        static List<RectInt> MergeIntoRects(Tilemap walls)
+        static List<RectInt> MergeIntoRects(BoundsInt bounds, TileBase[] tiles)
         {
             var rects = new List<RectInt>();
-            var bounds = walls.cellBounds;
+            int width = bounds.size.x;
             var open = new Dictionary<(int x, int w), int>(); // runs in the previous row -> index in rects
 
             for (var y = bounds.yMin; y < bounds.yMax; y++)
@@ -43,7 +43,7 @@ namespace Generation.Runtime
                 var runStart = int.MinValue;
                 for (var x = bounds.xMin; x <= bounds.xMax; x++)
                 {
-                    var solid = x < bounds.xMax && walls.HasTile(new Vector3Int(x, y, 0));
+                    bool solid = x < bounds.xMax && tiles[(x - bounds.xMin) + (y - bounds.yMin) * width] != null;
                     if (solid)
                     {
                         if (runStart == int.MinValue) runStart = x;
@@ -81,7 +81,6 @@ namespace Generation.Runtime
             go.transform.SetParent(parent, false); // tilemap cells are 1 unit, so cell coords are the tilemap's local coords
 
             var caster = go.AddComponent<ShadowCaster2D>();
-            caster.useRendererSilhouette = false;
             caster.selfShadows = false;
 
             var path = new[]

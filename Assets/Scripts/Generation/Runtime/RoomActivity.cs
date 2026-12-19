@@ -5,6 +5,13 @@ namespace Generation.Runtime
 {
     public enum RoomMemberKind { Enemy, Loot, Treasure, Shop, Npc, Boss }
 
+    internal static class DungeonLog
+    {
+        [System.Diagnostics.Conditional("UNITY_EDITOR")]
+        [System.Diagnostics.Conditional("DEBUG")]
+        internal static void Trace(string message) => Debug.Log(message);
+    }
+
     /// <summary>
     /// Live counts of RoomMember instances per room/kind. Fires RoomCleared/RoomLooted/BossResolved when a
     /// count reaches zero, and backs the minimap's "does this room still have X" icons (stage 5).
@@ -20,14 +27,14 @@ namespace Generation.Runtime
         {
             var dict = GetDict(roomId);
             dict[kind] = dict.TryGetValue(kind, out var c) ? c + 1 : 1;
-            Debug.Log($"[Room {roomId}] {kind} spawned (now {dict[kind]})");
+            DungeonLog.Trace($"[Room {roomId}] {kind} spawned (now {dict[kind]})");
         }
 
         public static void ReportRemoved(int roomId, RoomMemberKind kind)
         {
             var dict = GetDict(roomId);
             if (dict.TryGetValue(kind, out var c) && c > 0) dict[kind] = c - 1;
-            Debug.Log($"[Room {roomId}] {kind} removed (remaining {GetCount(roomId, kind)})");
+            DungeonLog.Trace($"[Room {roomId}] {kind} removed (remaining {GetCount(roomId, kind)})");
 
             switch (kind)
             {

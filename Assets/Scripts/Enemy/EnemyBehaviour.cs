@@ -172,21 +172,28 @@ public class EnemyBehaviour : MonoBehaviour
 
     private void OnDisable()
     {
-        if (attack == null)
+        if (attack == null && gameObject.activeInHierarchy)
         {
             return;
         }
         StopAllCoroutines();
-        attack.CancelAttack();
+        if (attack != null)
+        {
+            attack.CancelAttack();
+            animator.SetBool("isChasing", false);
+        }
         state = EnemyState.Wander;
         animator.ResetTrigger("Notice");
-        animator.SetBool("isChasing", false);
         Idle();
     }
 
 
     private void Update()
     {
+        if (Time.timeScale <= 0f)
+        {
+            return;
+        }
         if (state == EnemyState.Wander)
         {
             Wander();

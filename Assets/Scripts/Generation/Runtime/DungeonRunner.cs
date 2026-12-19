@@ -34,6 +34,12 @@ namespace Generation.Runtime
             if (advanceOnCompletion) StartCoroutine(Advance());
         }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSessionState()
+        {
+            StartDungeonIndex = 0;
+        }
+
         IEnumerator Advance()
         {
             yield return null;
@@ -86,8 +92,7 @@ namespace Generation.Runtime
             {
                 roomCamera.target = player;
                 roomCamera.RoomBounds = bounds;
-                var camPos = roomCamera.transform.position;
-                roomCamera.transform.position = new Vector3(center.x, center.y, camPos.z); // snap, don't lag, right after a (re)generate
+                roomCamera.SnapTo(center);
             }
         }
     }

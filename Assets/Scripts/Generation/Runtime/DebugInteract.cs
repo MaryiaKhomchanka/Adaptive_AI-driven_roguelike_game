@@ -24,6 +24,10 @@ namespace Generation.Runtime
 
         void Update()
         {
+            if (Time.timeScale <= 0f)
+            {
+                return;
+            }
             if (interact == null || !interact.WasPressedThisFrame()) return;
 
             foreach (var hit in Physics2D.OverlapCircleAll(player.position, radius))

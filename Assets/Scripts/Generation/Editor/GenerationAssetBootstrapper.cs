@@ -71,8 +71,8 @@ namespace Generation.Editor
             var scene = SceneManager.GetActiveScene();
             var player = GameObject.FindGameObjectWithTag("Player");
             var mainCamera = Camera.main;
-            var canvas = Object.FindFirstObjectByType<Canvas>();
-            var runnerExists = Object.FindFirstObjectByType<DungeonRunner>() != null;
+            var canvas = Object.FindAnyObjectByType<Canvas>();
+            var runnerExists = Object.FindAnyObjectByType<DungeonRunner>() != null;
             var config = AssetDatabase.LoadAssetAtPath<GenerationConfig>(ConfigRoot + "/GenerationConfig.asset");
 
             string problem = null;

@@ -176,7 +176,9 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Boss room ahead. Enter?\nE - yes, Q/Esc - no"
+  m_text: 'Boss room ahead. Enter?
+
+    E - yes, Q/Esc - no'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -623,6 +625,7 @@ MonoBehaviour:
   deadZoneRadius: 0.5
   smoothTime: 0.25
   maxLag: 4
+  shakeFrequency: 25
 --- !u!1 &619394800
 GameObject:
   m_ObjectHideFlags: 0
@@ -765,6 +768,7 @@ MonoBehaviour:
   player: {fileID: 726074787}
   roomCamera: {fileID: 519420033}
   transitionController: {fileID: 830812522}
+  advanceOnCompletion: 1
   dungeonIndex: 1
   seed: 0
 --- !u!4 &628797049
@@ -847,6 +851,22 @@ MonoBehaviour:
         m_CallState: 2
     m_ActionId: e3eff0e4-f1c6-48da-bec9-3d43cf5db944
     m_ActionName: 'Player/Move[/Keyboard/w,/Keyboard/s,/Keyboard/a,/Keyboard/d]'
+  - m_PersistentCalls:
+      m_Calls: []
+    m_ActionId: 2a65e017-29e9-43d5-8a0a-aeeb32097cad
+    m_ActionName: 'Player/Attack[/Keyboard/f,/Mouse/leftButton]'
+  - m_PersistentCalls:
+      m_Calls: []
+    m_ActionId: 4e6ffe8e-f67e-487a-bca0-ecb8a5230e43
+    m_ActionName: 'Player/Interact[/Keyboard/e]'
+  - m_PersistentCalls:
+      m_Calls: []
+    m_ActionId: 41bc277c-4fd4-4138-86cc-0cfad3283bb2
+    m_ActionName: 'Player/Cancel[/Keyboard/escape,/Keyboard/q]'
+  - m_PersistentCalls:
+      m_Calls: []
+    m_ActionId: 0137dd7c-eb8b-46db-8224-b094cb3c213a
+    m_ActionName: 'Player/Pause[/Keyboard/escape]'
   m_NeverAutoSwitchControlSchemes: 0
   m_DefaultControlScheme: 
   m_DefaultActionMap: Player
@@ -1120,6 +1140,7 @@ MonoBehaviour:
   floorDecorTile: {fileID: 11400000, guid: 11a4fc418980444f7a3ae2c660898c6b, type: 2}
   wallTile: {fileID: 11400000, guid: 47e614997a35b4bb69a6a22aa67ef34b, type: 2}
   doorFrameSprite: {fileID: 21300000, guid: 72705809006d748d99ddbc4508ba633c, type: 3}
+  wallShadows: 1
 --- !u!114 &830812524
 MonoBehaviour:
   m_ObjectHideFlags: 0

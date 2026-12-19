@@ -16,12 +16,20 @@ namespace Generation.Core
         {
             var rng = Rng.ForStep(request.Seed, "budgets", attempt);
 
+            var counts = new Dictionary<int, (int enemies, int loot, int specials)>();
             foreach (var room in layout.Rooms.OrderBy(r => r.Id))
             {
-                var template = templates[room.TemplateId];
-                var slotCountE = CountSlots(template, room.TemplateTransform, 'E');
-                var slotCountL = CountSlots(template, room.TemplateTransform, 'L');
-                var slotCountS = CountSlots(template, room.TemplateTransform, 'S');
+                if (!counts.TryGetValue(room.TemplateId, out var slots))
+                {
+                    foreach (char tile in templates[room.TemplateId].Tiles)
+                    {
+                        if (tile == 'E') slots.enemies++;
+                        else if (tile == 'L') slots.loot++;
+                        else if (tile == 'S') slots.specials++;
+                    }
+                    counts.Add(room.TemplateId, slots);
+                }
+                var (slotCountE, slotCountL, slotCountS) = slots;
 
                 switch (room.Type)
                 {
@@ -124,12 +132,9 @@ namespace Generation.Core
 
         public static int CountSlots(RoomTemplate template, Transform2D transform, char symbol)
         {
-            var grid = TemplateTransformUtil.ApplyToGrid(template, transform, out var w, out var h);
-            var count = 0;
-            for (var x = 0; x < w; x++)
-            for (var y = 0; y < h; y++)
-                if (grid[x, y] == symbol)
-                    count++;
+            int count = 0;
+            foreach (char tile in template.Tiles)
+                if (tile == symbol) count++;
             return count;
         }
     }

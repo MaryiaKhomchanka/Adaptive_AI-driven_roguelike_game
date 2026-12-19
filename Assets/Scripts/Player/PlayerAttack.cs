@@ -30,6 +30,10 @@ public class PlayerAttack : MonoBehaviour
 
     private void Update()
     {
+        if (Time.timeScale <= 0f)
+        {
+            return;
+        }
         if (attackAction.IsPressed() && Time.time >= nextFire)
         {
             Shoot();
@@ -51,9 +55,7 @@ public class PlayerAttack : MonoBehaviour
 
         Vector2 spawnPosition = (Vector2)transform.position + direction * spawnOffset;
 
-        Projectile projectile = Instantiate(projectileObject, spawnPosition, Quaternion.identity);
-
-        projectile.Shoot(direction, speed, damage, targetLayers);
+        Projectile.Fire(projectileObject, spawnPosition, direction, speed, damage, targetLayers);
         Fx.Burst(spawnPosition, new Color(1f, 0.9f, 0.5f), 4, 2.5f, 0.2f);
 
         nextFire = Time.time + cooldown;

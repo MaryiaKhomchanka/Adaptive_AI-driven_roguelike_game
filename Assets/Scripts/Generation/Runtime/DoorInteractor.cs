@@ -31,41 +31,60 @@ namespace Generation.Runtime
 
         void Update()
         {
-            if (interact == null) return;
-
-            if (pendingBossDoor != null)
+            if (Time.timeScale <= 0f || interact == null)
             {
-                if (interact.WasPressedThisFrame()) ConfirmBossDoor();
-                else if (cancel.WasPressedThisFrame()) CancelBossDoor();
                 return;
             }
-
-            if (!interact.WasPressedThisFrame()) return;
-
+            if (!ReferenceEquals(pendingBossDoor, null))
+            {
+                if (!CanUse(pendingBossDoor) || cancel.WasPressedThisFrame())
+                {
+                    CancelBossDoor();
+                }
+                else if (interact.WasPressedThisFrame())
+                {
+                    ConfirmBossDoor();
+                }
+                return;
+            }
+            if (player == null || !interact.WasPressedThisFrame())
+            {
+                return;
+            }
             foreach (var hit in Physics2D.OverlapCircleAll(player.position, interactRadius))
             {
-                var door = hit.GetComponent<Door>();
-                if (door == null) continue;
+               if (!hit.TryGetComponent<Door>(out var door) || !CanUse(door))
+                {
+                    continue;
+                } 
                 TryUseDoor(door);
                 break;
             }
         }
 
+        bool CanUse(Door door)
+        {
+            if (door == null || !door.isActiveAndEnabled || player == null || transitionController == null || door.ThisRoomId != transitionController.CurrentRoomId || !door.TryGetComponent<Collider2D>(out var shape) || !shape.enabled)
+            {
+                return false;
+            }
+            Vector2 point = player.position;
+            return (shape.ClosestPoint(point) - point).sqrMagnitude <= interactRadius * interactRadius;
+        }
         void TryUseDoor(Door door)
         {
             var bossRoomId = builder.CurrentLayout?.BossRoomId ?? -1;
 
             if (door.ThisRoomId == bossRoomId && DoorLockRegistry.IsLocked(bossRoomId))
             {
-                Debug.Log("[Door] locked until the boss is resolved");
+                DungeonLog.Trace("[Door] locked until the boss is resolved");
                 return;
             }
 
             if (door.OtherRoomId == bossRoomId && door.ThisRoomId != bossRoomId)
             {
                 pendingBossDoor = door;
-                bossPrompt?.Show();
-                Debug.Log("[Door] boss room ahead - E to confirm, Q/Esc to cancel");
+                bossPrompt?.Show(interact.GetBindingDisplayString(0), cancel.GetBindingDisplayString());
                 return;
             }
 
@@ -79,8 +98,10 @@ namespace Generation.Runtime
             bossPrompt?.Hide();
 
             UseDoor(door);
-            DoorLockRegistry.Lock(door.OtherRoomId); // OtherRoomId is the boss room we just stepped into
-            Debug.Log("[Door] boss room door locked behind you");
+            if (RoomActivity.GetCount(door.OtherRoomId, RoomMemberKind.Boss) > 0 )
+            {
+                DoorLockRegistry.Lock(door.OtherRoomId);
+            }
         }
 
         void CancelBossDoor()
@@ -91,7 +112,7 @@ namespace Generation.Runtime
 
         void UseDoor(Door door)
         {
-            Debug.Log($"[Door] room {door.ThisRoomId} -> room {door.OtherRoomId}");
+            DungeonLog.Trace($"[Door] room {door.ThisRoomId} -> room {door.OtherRoomId}");
             transitionController.Teleport(door.ThisRoomId, door.OtherRoomId, door.EntryPositionInOtherRoom);
         }
     }

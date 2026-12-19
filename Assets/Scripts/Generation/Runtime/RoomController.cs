@@ -51,9 +51,9 @@ namespace Generation.Runtime
             gameObject.SetActive(true);
             State = RoomState.Active;
             enteredAtTime = Time.time;
-            StartFade(0f, 1f);
-
+           
             if (isFirstVisit) OnFirstVisit?.Invoke(this);
+            StartFade(0f, 1f);
 
             DungeonEvents.RaiseRoomEntered(Room.Id, Room.Type, isFirstVisit);
             EntryGrace.Begin();
@@ -77,7 +77,11 @@ namespace Generation.Runtime
         {
             var tilemaps = GetComponentsInChildren<Tilemap>(true);
             var sprites = GetComponentsInChildren<SpriteRenderer>(true);
-
+            for (int i = 0; i < sprites.Length; i++)
+            {
+                if (sprites[i].GetComponent<IPooledVisual>() != null)
+                    sprites[i] = null;
+            }
             SetAlpha(tilemaps, sprites, from);
             var t = 0f;
             while (t < FadeSeconds)
@@ -95,15 +99,23 @@ namespace Generation.Runtime
         {
             foreach (var tilemap in tilemaps)
             {
-                var c = tilemap.color;
-                c.a = alpha;
-                tilemap.color = c;
+                if (tilemap == null)
+                {
+                    continue;
+                }
+                var color = tilemap.color;
+                color.a = alpha;
+                tilemap.color = color;
             }
             foreach (var sprite in sprites)
             {
-                var c = sprite.color;
-                c.a = alpha;
-                sprite.color = c;
+                if (sprite == null)
+                {
+                    continue;
+                }
+                var color = sprite.color;
+                color.a = alpha;
+                sprite.color = color;
             }
         }
     }

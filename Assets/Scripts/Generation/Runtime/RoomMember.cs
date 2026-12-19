@@ -36,5 +36,10 @@ namespace Generation.Runtime
             reported = true;
             RoomActivity.ReportRemoved(RoomId, Kind);
         }
+
+        public void SuppressRemovalReport()
+        {
+            reported = true;
+        }
     }
 }

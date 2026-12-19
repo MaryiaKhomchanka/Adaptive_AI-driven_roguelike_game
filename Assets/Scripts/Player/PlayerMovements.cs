@@ -1,9 +1,10 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+[DefaultExecutionOrder(-50)]
 public class PlayerMovements : MonoBehaviour
 {
-    [SerializeField] private float moveSpeed = 5f;
+    [SerializeField] private float moveSpeed = 6f;
     private Rigidbody2D rigidBody; 
     private Vector2 moveInput;
     public Vector2 FaceDirection { get; private set; } = Vector2.down;
@@ -17,33 +18,41 @@ public class PlayerMovements : MonoBehaviour
         animator = GetComponent<Animator>();
     }
 
-    // Update is called once per frame
+    void FixedUpdate()
+    {
+        if (!canMove || Time.timeScale <= 0f)
+        {
+            return;
+        }
+        rigidBody.linearVelocity = moveInput * moveSpeed;
+    }
     void Update()
     {
-        if (canMove)
+        if (Time.timeScale <= 0f || !canMove)
         {
-            rigidBody.linearVelocity = moveInput * moveSpeed;
+            return;
         }
-    }
-
-    public void Move(InputAction.CallbackContext context)
-    {
-        if (!canMove)
-        {
-            return; 
-        }
-        moveInput = context.ReadValue<Vector2>();
-
         animator.SetBool("isMoving", moveInput != Vector2.zero);
         animator.SetFloat("X", moveInput.x);
         animator.SetFloat("Y", moveInput.y);
-
         if (moveInput != Vector2.zero)
         {
             FaceDirection = moveInput.normalized;
 
             animator.SetFloat("LastX", moveInput.x);
             animator.SetFloat("LastY", moveInput.y);
+        }
+    }
+
+    public void Move(InputAction.CallbackContext context)
+    {
+        if (canMove)
+        {
+            moveInput = context.ReadValue<Vector2>();
+        }
+        else
+        {
+            moveInput = Vector2.zero;
         }
     }
 
